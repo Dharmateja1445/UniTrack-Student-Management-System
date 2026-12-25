@@ -1,0 +1,219 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login | UniTrack</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        #message {
+            margin-bottom: 15px;
+        }
+
+        .login-alert {
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .login-alert.error {
+            color: #b42318;
+            background: #fef3f2;
+            border: 1px solid #fecdca;
+        }
+
+        .login-alert.success {
+            color: #067647;
+            background: #ecfdf3;
+            border: 1px solid #abefc6;
+        }
+
+        .login-alert.info {
+            color: #175cd3;
+            background: #eff8ff;
+            border: 1px solid #b2ddff;
+        }
+
+        .login-input-error {
+            border: 1px solid #d92d20 !important;
+        }
+
+        #loginButton:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body class="login-page">
+
+    <div class="login-card">
+
+        <div class="brand" style="padding:0 0 25px;color:#1f2937;">
+            <div class="brand-icon">🎓</div>
+            <span>UniTrack</span>
+        </div>
+
+        <h1 class="login-title">Welcome Back!</h1>
+
+        <p class="login-subtitle">
+            Sign in to access your Student Management Dashboard.
+        </p>
+
+        <div id="message" role="alert" aria-live="polite"></div>
+
+        <form id="loginForm" class="login-form" novalidate>
+
+            <div class="form-group">
+                <label for="username">Username</label>
+
+                <input
+                    type="text"
+                    id="username"
+                    placeholder="Enter your username"
+                    autocomplete="username"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+
+                <input
+                    type="password"
+                    id="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                >
+            </div>
+
+            <button
+                type="submit"
+                class="btn"
+                id="loginButton"
+                style="width:100%;padding:13px;"
+            >
+                Sign In →
+            </button>
+
+        </form>
+
+        <div class="login-footer">
+            © 2026 UniTrack. Student Management System.
+        </div>
+
+    </div>
+
+    <script>
+        'use strict';
+
+        const form = document.getElementById('loginForm');
+        const message = document.getElementById('message');
+        const button = document.getElementById('loginButton');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+
+        function showMessage(text, type = 'error') {
+            message.replaceChildren();
+
+            const alert = document.createElement('div');
+            alert.className = `login-alert ${type}`;
+            alert.textContent = text;
+
+            message.appendChild(alert);
+        }
+
+        function clearErrors() {
+            message.replaceChildren();
+            usernameInput.classList.remove('login-input-error');
+            passwordInput.classList.remove('login-input-error');
+        }
+
+        usernameInput.addEventListener('input', clearErrors);
+        passwordInput.addEventListener('input', clearErrors);
+
+        form.addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            clearErrors();
+
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+
+            // Validate username
+            if (!username) {
+                usernameInput.classList.add('login-input-error');
+                showMessage('⚠️ Please enter your username.');
+                usernameInput.focus();
+                return;
+            }
+
+            // Validate password
+            if (!password.trim()) {
+                passwordInput.classList.add('login-input-error');
+                showMessage('⚠️ Please enter your password.');
+                passwordInput.focus();
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = 'Signing in...';
+
+            showMessage('Please wait while we verify your credentials.', 'info');
+
+            try {
+                const response = await fetch('/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        username,
+                        password
+                    })
+                });
+
+                let data;
+
+                try {
+                    data = await response.json();
+                } catch {
+                    throw new Error('Unable to process server response. Please try again.');
+                }
+
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        throw new Error('Invalid username or password. Please try again.');
+                    }
+
+                    throw new Error(
+                        data.message || 'Login failed. Please try again.'
+                    );
+                }
+
+                showMessage('✓ Login successful! Redirecting to dashboard...', 'success');
+
+                window.location.replace('/');
+
+            } catch (error) {
+                showMessage(
+                    error.message || 'Unable to connect to the server. Please try again.'
+                );
+
+                passwordInput.value = '';
+                passwordInput.focus();
+
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Sign In →';
+            }
+        });
+    </script>
+
+</body>
+</html>
